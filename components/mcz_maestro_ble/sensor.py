@@ -56,6 +56,21 @@ SENSORS = {
         state_class=STATE_CLASS_TOTAL_INCREASING,
         entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
     ),
+    "service_working_time": sensor.sensor_schema(
+        icon="mdi:wrench-clock",
+        unit_of_measurement=UNIT_HOUR,
+        accuracy_decimals=1,
+        device_class=DEVICE_CLASS_DURATION,
+        state_class=STATE_CLASS_TOTAL_INCREASING,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    ),
+    "hours_to_service": sensor.sensor_schema(
+        icon="mdi:wrench-clock",
+        unit_of_measurement=UNIT_HOUR,
+        accuracy_decimals=0,
+        state_class=STATE_CLASS_MEASUREMENT,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    ),
     "alarm_code": _plain("mdi:alert-circle-outline", diag=True),
     "active": _plain("mdi:information-outline", diag=True),
 }

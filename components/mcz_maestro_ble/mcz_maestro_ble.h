@@ -52,6 +52,8 @@ class MczMaestroBle : public Component, public ble_client::BLEClientNode {
 
   void set_poll_interval(uint32_t ms) { this->poll_interval_ = ms; }
   void set_pair_on_connect(bool v) { this->pair_on_connect_ = v; }
+  // Seconds per unit of the 32-bit time counters (1 = seconds, 60 = minutes).
+  void set_counter_unit_s(uint32_t s) { this->counter_unit_s_ = s; }
   void set_climate(MczClimate *c) { this->climate_ = c; }
   void set_power_select(MczSelect *s) { this->power_select_ = s; }
   void set_mode_select(MczSelect *s) { this->mode_select_ = s; }
@@ -74,6 +76,8 @@ class MczMaestroBle : public Component, public ble_client::BLEClientNode {
   SUB_SENSOR(exhaust_fan_speed)
   SUB_SENSOR(ignitions)
   SUB_SENSOR(working_time)
+  SUB_SENSOR(service_working_time)
+  SUB_SENSOR(hours_to_service)
   SUB_SENSOR(alarm_code)
   SUB_SENSOR(active)
 #endif
@@ -89,6 +93,7 @@ class MczMaestroBle : public Component, public ble_client::BLEClientNode {
   SUB_TEXT_SENSOR(serial_number)
   SUB_TEXT_SENSOR(model)
   SUB_TEXT_SENSOR(alarm_history)
+  SUB_TEXT_SENSOR(status_flags)
 #endif
 
   // ---- Command API (used by the entity classes) ----
@@ -179,6 +184,12 @@ class MczMaestroBle : public Component, public ble_client::BLEClientNode {
   int silent_{-1};
   int alarm_{-1};
   uint16_t work_lo_{0};
+  uint16_t service_lo_{0};
+  uint16_t to_service_lo_{0};
+  int flags_hi_{-1};
+  int flags2_{-1};
+  uint32_t counter_unit_s_{1};
+  void log_flags_();
   std::string serial_;
   std::string model_;
 

@@ -67,10 +67,16 @@ static const uint16_t REG_PHASE = 0x0322;      // coarse: 1=Off/Standby, 3=On
 static const uint16_t REG_MODE_LIVE = 0x032E;  // mode mirror
 static const uint16_t REG_ALARM = 0x0323;      // low byte = live alarm code
 static const uint16_t REG_ALARM_IDX = 0x07EA;  // hi=index_allarme lo=num_allarmi
-static const uint16_t REG_FLAGS = 0x0332;      // bit6=Chrono bit5=Silent
+static const uint16_t REG_FLAGS = 0x0332;      // bit6=Chrono bit5=Silent (low word of 32-bit 'flags')
+static const uint16_t REG_FLAGS_HI = 0x0333;   // high word of 'flags'
 static const uint16_t REG_IGNIT = 0x0334;      // ignition counter
-static const uint16_t REG_WORK_LO = 0x0340;    // total working time, 32-bit seconds
+static const uint16_t REG_WORK_LO = 0x0340;    // total working time, 32-bit (unit: counter_unit)
 static const uint16_t REG_WORK_HI = 0x0341;
+static const uint16_t REG_SERVICE_LO = 0x034C;  // working time since last service reset, 32-bit
+static const uint16_t REG_SERVICE_HI = 0x034D;
+static const uint16_t REG_TO_SERVICE_LO = 0x034E;  // 'ore_service': hours to service, 32-bit signed
+static const uint16_t REG_TO_SERVICE_HI = 0x034F;
+static const uint16_t REG_FLAGS2 = 0x035F;     // 'flags2': misc status flags, undocumented bits
 static const uint16_t REG_PTIME_LO = 0x0336;   // time in power 1..5: 5x 32-bit seconds
 static const uint16_t REG_PTIME_HI = 0x033F;
 static const uint16_t REG_ACTIVE = 0x02C9;     // app value "active"

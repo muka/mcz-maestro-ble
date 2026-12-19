@@ -17,6 +17,9 @@ SENSORS = {
     "alarm_history": text_sensor.text_sensor_schema(
         icon="mdi:history", entity_category=ENTITY_CATEGORY_DIAGNOSTIC
     ),
+    "status_flags": text_sensor.text_sensor_schema(
+        icon="mdi:flag-outline", entity_category=ENTITY_CATEGORY_DIAGNOSTIC
+    ),
 }
 
 CONFIG_SCHEMA = HUB_SCHEMA.extend({cv.Optional(k): s for k, s in SENSORS.items()})

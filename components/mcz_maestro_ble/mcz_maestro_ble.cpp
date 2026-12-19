@@ -28,6 +28,7 @@ void MczMaestroBle::dump_config() {
   ESP_LOGCONFIG(TAG, "MCZ Maestro+ BLE:");
   ESP_LOGCONFIG(TAG, "  Poll interval: %ums", (unsigned) this->poll_interval_);
   ESP_LOGCONFIG(TAG, "  Pair on connect: %s", YESNO(this->pair_on_connect_));
+  ESP_LOGCONFIG(TAG, "  Counter unit: %us", (unsigned) this->counter_unit_s_);
 #ifdef MCZ_USE_TIME
   ESP_LOGCONFIG(TAG, "  Clock sync: %s", YESNO(this->time_ != nullptr));
 #endif
@@ -287,6 +288,20 @@ static void pub(text_sensor::TextSensor *s, const std::string &v) {
 
 static float c10(uint16_t v) { return v / 10.0f; }
 
+// Logs and publishes the raw flag words, so an unknown bit (e.g. the display's
+// maintenance icon) can be matched to the moment it changes.
+void MczMaestroBle::log_flags_() {
+  if (this->flags_ < 0 || this->flags_hi_ < 0 || this->flags2_ < 0)
+    return;  // wait for one full status block
+  char buf[64];
+  snprintf(buf, sizeof(buf), "flags=0x%04X%04X flags2=0x%04X", (unsigned) this->flags_hi_, (unsigned) this->flags_,
+           (unsigned) this->flags2_);
+  ESP_LOGI(TAG, "%s", buf);
+#ifdef USE_TEXT_SENSOR
+  pub(this->status_flags_text_sensor_, std::string(buf));
+#endif
+}
+
 void MczMaestroBle::apply_reg_(uint16_t reg, uint16_t val) {
   if (reg >= REG_ALARM_CODE0 && reg <= REG_ALARM_CODE_LAST && ((reg - REG_ALARM_CODE0) % 4) == 0) {
     this->alarm_codes_[(reg - REG_ALARM_CODE0) / 4] = (uint8_t) val;
@@ -410,6 +425,19 @@ void MczMaestroBle::apply_reg_(uint16_t reg, uint16_t val) {
 #ifdef USE_BINARY_SENSOR
         pub(this->chrono_binary_sensor_, (val >> 6) & 1);
 #endif
+        this->log_flags_();
+      }
+      break;
+    case REG_FLAGS_HI:
+      if (this->flags_hi_ != (int) val) {
+        this->flags_hi_ = val;
+        this->log_flags_();
+      }
+      break;
+    case REG_FLAGS2:
+      if (this->flags2_ != (int) val) {
+        this->flags2_ = val;
+        this->log_flags_();
       }
       break;
     case REG_SILENT:
@@ -441,7 +469,32 @@ void MczMaestroBle::apply_reg_(uint16_t reg, uint16_t val) {
       break;
     case REG_WORK_HI:
 #ifdef USE_SENSOR
-      pub(this->working_time_sensor_, ((((uint32_t) val << 16) | this->work_lo_) / 3600.0f));
+    {
+      uint32_t raw = ((uint32_t) val << 16) | this->work_lo_;
+      ESP_LOGV(TAG, "working time raw %u", (unsigned) raw);
+      pub(this->working_time_sensor_, raw * (float) this->counter_unit_s_ / 3600.0f);
+    }
+#endif
+      break;
+    case REG_SERVICE_LO:
+      this->service_lo_ = val;
+      break;
+    case REG_SERVICE_HI:
+#ifdef USE_SENSOR
+    {
+      uint32_t raw = ((uint32_t) val << 16) | this->service_lo_;
+      ESP_LOGV(TAG, "service working time raw %u", (unsigned) raw);
+      pub(this->service_working_time_sensor_, raw * (float) this->counter_unit_s_ / 3600.0f);
+    }
+#endif
+      break;
+    case REG_TO_SERVICE_LO:
+      this->to_service_lo_ = val;
+      break;
+    case REG_TO_SERVICE_HI:
+#ifdef USE_SENSOR
+      // Signed: may go negative once the service is overdue.
+      pub(this->hours_to_service_sensor_, (float) (int32_t) (((uint32_t) val << 16) | this->to_service_lo_));
 #endif
       break;
 #ifdef USE_SENSOR

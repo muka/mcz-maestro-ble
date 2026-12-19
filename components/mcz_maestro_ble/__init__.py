@@ -16,6 +16,11 @@ MULTI_CONF = True
 CONF_MCZ_MAESTRO_BLE_ID = "mcz_maestro_ble_id"
 CONF_POLL_INTERVAL = "poll_interval"
 CONF_PAIR_ON_CONNECT = "pair_on_connect"
+CONF_COUNTER_UNIT = "counter_unit"
+
+# Seconds per unit of the stove's 32-bit time counters. Upstream reads them as
+# seconds; on some boards the totals only make sense as minutes.
+COUNTER_UNITS = {"seconds": 1, "minutes": 60}
 
 mcz_ns = cg.esphome_ns.namespace("mcz_maestro_ble")
 MczMaestroBle = mcz_ns.class_("MczMaestroBle", cg.Component, ble_client.BLEClientNode)
@@ -32,6 +37,9 @@ CONFIG_SCHEMA = (
             # request ("just works" bonding) but do not start pairing ourselves.
             cv.Optional(CONF_PAIR_ON_CONNECT, default=False): cv.boolean,
             cv.Optional(CONF_TIME_ID): cv.use_id(time_.RealTimeClock),
+            cv.Optional(CONF_COUNTER_UNIT, default="seconds"): cv.enum(
+                COUNTER_UNITS, lower=True
+            ),
         }
     )
     .extend(ble_client.BLE_CLIENT_SCHEMA)
@@ -49,6 +57,7 @@ async def to_code(config):
     await ble_client.register_ble_node(var, config)
     cg.add(var.set_poll_interval(config[CONF_POLL_INTERVAL]))
     cg.add(var.set_pair_on_connect(config[CONF_PAIR_ON_CONNECT]))
+    cg.add(var.set_counter_unit_s(config[CONF_COUNTER_UNIT]))
     if CONF_TIME_ID in config:
         cg.add_define("MCZ_USE_TIME")
         t = await cg.get_variable(config[CONF_TIME_ID])
